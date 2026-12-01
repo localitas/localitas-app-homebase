@@ -36,7 +36,7 @@ func TestDeviceState_Bytes(t *testing.T) {
 		name, accept, want string
 	}{
 		{"json", "", `{"node_id":7,"online":true,"clusters":{"LevelControl":{"AcceptedCommandList":[0,1],"CurrentLevel":254,"NodeLabel":"lamp","OnLevel":null,"Ratio":1.5},"OnOff":{"OnOff":true}}}` + "\n"},
-		{"yaml", "application/yaml", "nodeid: 7\nonline: true\nclusters:\n    LevelControl:\n        AcceptedCommandList:\n            - 0\n            - 1\n        CurrentLevel: 254\n        NodeLabel: lamp\n        OnLevel: null\n        Ratio: 1.5\n    OnOff:\n        OnOff: true\n"},
+		{"yaml", "application/yaml", "node_id: 7\nonline: true\nclusters:\n    LevelControl:\n        AcceptedCommandList:\n            - 0\n            - 1\n        CurrentLevel: 254\n        NodeLabel: lamp\n        OnLevel: null\n        Ratio: 1.5\n    OnOff:\n        OnOff: true\n"},
 		{"markdown", "text/markdown", "| field | value |\n|---|---|\n| clusters.LevelControl.AcceptedCommandList | 0, 1 |\n| clusters.LevelControl.CurrentLevel | 254 |\n| clusters.LevelControl.NodeLabel | lamp |\n| clusters.LevelControl.OnLevel |  |\n| clusters.LevelControl.Ratio | 1.5 |\n| clusters.OnOff.OnOff | true |\n| node_id | 7 |\n| online | true |\n"},
 	}
 	for _, c := range cases {
