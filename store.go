@@ -2,14 +2,13 @@ package homebase
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"time"
 
 	_ "github.com/localitas/localitas-go"
+	"github.com/oklog/ulid/v2"
 )
 
 const DatabaseName = "homebase"
@@ -319,9 +318,5 @@ func (s *Store) ListPluginCredentials(ctx context.Context) ([]PluginCredential, 
 }
 
 func newDeviceID() string {
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return fmt.Sprintf("%d", time.Now().UTC().UnixNano())
-	}
-	return hex.EncodeToString(b[:])
+	return ulid.Make().String()
 }
