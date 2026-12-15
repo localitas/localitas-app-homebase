@@ -6,8 +6,16 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
+
+// MatterThroughCore is where homebase reaches the Matter sidecar: through
+// core at coreURL, which reaches the sidecar wherever it runs and tells it
+// homebase calls, at the level homebase's role opens app:homebase-matter.
+func MatterThroughCore(coreURL string) string {
+	return strings.TrimRight(coreURL, "/") + "/apps/ext/homebase-matter"
+}
 
 type SidecarClient struct {
 	baseURL    string

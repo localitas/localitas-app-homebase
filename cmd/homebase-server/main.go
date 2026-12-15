@@ -55,7 +55,7 @@ func commonFlags() []cli.Flag {
 		&cli.StringFlag{Name: "core-url", Value: client.DefaultCoreURL(), Usage: "base URL of the Localitas core API"},
 		&cli.StringFlag{Name: "base-path", Value: "/", Usage: "URL prefix for <base href>"},
 		&cli.StringFlag{Name: "token", Value: envOrFileToken(), Usage: "bearer token for API calls"},
-		&cli.StringFlag{Name: "sidecar-url", Value: "http://localhost:9222", Usage: "URL of the Matter sidecar"},
+		&cli.StringFlag{Name: "sidecar-url", Usage: "URL of the Matter sidecar (default: through core, as the app homebase-matter)"},
 		&cli.StringFlag{Name: "hap-pin", Value: "00102003", Usage: "HomeKit pairing PIN"},
 	}
 }
@@ -101,6 +101,9 @@ func serveAction(ctx context.Context, cmd *cli.Command) error {
 	basePath := cmd.String("base-path")
 	token := cmd.String("token")
 	sidecarURL := cmd.String("sidecar-url")
+	if sidecarURL == "" {
+		sidecarURL = homebase.MatterThroughCore(coreURL)
+	}
 	hapPin := cmd.String("hap-pin")
 	c := newClient(cmd)
 
@@ -169,7 +172,7 @@ func migrateCommand() *cli.Command {
 		Flags: commonFlags(),
 		Action: func(ctx context.Context, cmd *cli.Command) error {
 			c := newClient(cmd)
-			a := homebase.New(c, "/", "http://localhost:9222")
+			a := homebase.New(c, "/", homebase.MatterThroughCore(cmd.String("core-url")))
 			dbID, err := a.Install(ctx)
 			if err != nil {
 				return fmt.Errorf("migrate: %w", err)
