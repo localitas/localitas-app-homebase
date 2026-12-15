@@ -13,7 +13,7 @@ import (
 
 func migratedDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("sqlite3", t.TempDir()+"/homebase.sqlitedb")
+	db, err := sql.Open(coreSQLite, t.TempDir()+"/homebase.sqlitedb")
 	if err != nil {
 		t.Fatal(err)
 	}
