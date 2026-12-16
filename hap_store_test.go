@@ -3,7 +3,7 @@ package homebase
 import (
 	"database/sql"
 	"io/fs"
-	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -13,7 +13,7 @@ import (
 
 func migratedDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("sqlite3", t.TempDir()+"/homebase.sqlitedb")
+	db, err := sql.Open(coreSQLite, t.TempDir()+"/homebase.sqlitedb")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestHAPStore_PairingsOutliveTheBridge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"ios-1.pairing", "ios-2.pairing", "ios_x%y.pairing"}; !reflect.DeepEqual(keys, want) {
+	if want := []string{"ios-1.pairing", "ios-2.pairing", "ios_x%y.pairing"}; !slices.Equal(keys, want) {
 		t.Fatalf("pairings = %v, want %v", keys, want)
 	}
 	if err := again.Delete("ios-1.pairing"); err != nil {
