@@ -314,7 +314,7 @@ func (s *Store) ListPluginCredentials(ctx context.Context) ([]PluginCredential, 
 		}
 		out = append(out, pc)
 	}
-	return out, nil
+	return out, rows.Err()
 }
 
 func newDeviceID() string {

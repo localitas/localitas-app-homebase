@@ -198,8 +198,15 @@ func (p *partialHandler) handlePluginSettings(w http.ResponseWriter, r *http.Req
 		plugins = p.app.Plugins.ListPlugins(r.Context())
 	}
 
+	// Settings shown without their credentials would read as none set,
+	// and invite setting them again.
 	credentials := make(map[string]string)
-	creds, _ := p.app.Store.ListPluginCredentials(r.Context())
+	creds, err := p.app.Store.ListPluginCredentials(r.Context())
+	if err != nil {
+		logger.Error("plugin credentials not read", "error", err)
+		http.Error(w, "failed to read plugin credentials", http.StatusInternalServerError)
+		return
+	}
 	for _, c := range creds {
 		credentials[c.PluginName] = c.VaultPublicID
 	}
