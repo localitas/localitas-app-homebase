@@ -1,6 +1,8 @@
 package homebase
 
 import (
+	"context"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -43,6 +45,31 @@ func TestPluginSettingsRenders(t *testing.T) {
 	}
 	if !strings.HasSuffix(strings.TrimSpace(body), "</div>") {
 		t.Errorf("plugin settings did not render to the end:\n%s", body)
+	}
+}
+
+// The plugin settings show each plugin's saved credential; when the saved
+// credentials cannot be read, the page says so instead of showing every
+// plugin without one, which invited setting them again.
+func TestPluginSettings_ShowsSavedCredentialsOrFails(t *testing.T) {
+	db := migratedDB(t)
+	store := NewStore(db)
+	if err := store.SetPluginCredential(context.Background(), "ring", "vault-ring-1"); err != nil {
+		t.Fatal(err)
+	}
+	p := &partialHandler{app: &App{BasePath: "/", Store: store}}
+
+	rec := httptest.NewRecorder()
+	p.handlePluginSettings(rec, httptest.NewRequest("GET", "/partials/plugin-settings", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("plugin settings: %d %s", rec.Code, rec.Body.String())
+	}
+
+	db.Close()
+	rec = httptest.NewRecorder()
+	p.handlePluginSettings(rec, httptest.NewRequest("GET", "/partials/plugin-settings", nil))
+	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "failed to read plugin credentials") {
+		t.Fatalf("with credentials that cannot be read: %d %s, want 500", rec.Code, rec.Body.String())
 	}
 }
 
