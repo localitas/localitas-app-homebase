@@ -73,7 +73,11 @@ func (h *HAPBridge) Start(ctx context.Context) error {
 		}
 	}
 
-	server, err := hap.NewServer(&hapStore{db: h.store.db}, h.bridge.A, accs...)
+	pairings, err := openHAPStore(ctx, h.store.db)
+	if err != nil {
+		return err
+	}
+	server, err := hap.NewServer(pairings, h.bridge.A, accs...)
 	if err != nil {
 		return fmt.Errorf("create HAP server: %w", err)
 	}

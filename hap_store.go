@@ -3,6 +3,7 @@ package homebase
 import (
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"errors"
 	"fmt"
 )
@@ -11,6 +12,45 @@ import (
 // instead of the container's filesystem, which is lost on every redeploy.
 type hapStore struct {
 	db *sql.DB
+}
+
+// openHAPStore is the store over db, its values stored as text first made
+// bytes again. localitas-go once sent a []byte argument as its base64 text,
+// so those rows hold the base64 of what the bridge stored. A row
+// decoded is a blob, so opening the store again, or two instances opening it,
+// decodes each row once.
+func openHAPStore(ctx context.Context, db *sql.DB) (*hapStore, error) {
+	rows, err := db.QueryContext(ctx, `SELECT key, value FROM hap_store WHERE typeof(value) = 'text'`)
+	if err != nil {
+		return nil, fmt.Errorf("hap store: find values stored as text: %w", err)
+	}
+	type textRow struct{ key, value string }
+	var stored []textRow
+	for rows.Next() {
+		var r textRow
+		if err := rows.Scan(&r.key, &r.value); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("hap store: read a value stored as text: %w", err)
+		}
+		stored = append(stored, r)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, r := range stored {
+		value, err := base64.StdEncoding.DecodeString(r.value)
+		if err != nil {
+			logger.Warn("hap store: a value stored as text is not base64; left as it is", "key", r.key, "error", err)
+			continue
+		}
+		if _, err := db.ExecContext(ctx, `UPDATE hap_store SET value = ? WHERE key = ? AND typeof(value) = 'text'`, value, r.key); err != nil {
+			return nil, fmt.Errorf("hap store: store %s as bytes: %w", r.key, err)
+		}
+	}
+	return &hapStore{db: db}, nil
 }
 
 func (s *hapStore) Set(key string, value []byte) error {
